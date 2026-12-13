@@ -15,13 +15,33 @@ class Dictionary {
  try(InputStream in=context.getAssets().open("dictionary.db");OutputStream out=new FileOutputStream(temp)){byte[] buf=new byte[65536];int n;while((n=in.read(buf))!=-1)out.write(buf,0,n);}
  if(!temp.renameTo(file))throw new IOException("database copy");
  }
- StringBuilder result=new StringBuilder(raw);
- try(SQLiteDatabase db=SQLiteDatabase.openDatabase(file.getPath(),null,SQLiteDatabase.OPEN_READONLY);
- Cursor c=db.rawQuery("SELECT DISTINCT lemma,pos,gloss FROM entries WHERE word=? ORDER BY CASE WHEN lemma=? THEN 0 ELSE 1 END LIMIT 12",new String[]{word,raw.trim()})){
- while(c.moveToNext()){String pos=c.getString(1);switch(pos){case "noun":pos="rzecz.";break;case "verb":pos="czas.";break;case "adj":pos="przym.";break;case "adv":pos="przysł.";break;}
- result.append("\n").append(pos).append(": ").append(c.getString(2));}
+ try(SQLiteDatabase db=SQLiteDatabase.openDatabase(file.getPath(),null,SQLiteDatabase.OPEN_READONLY)){
+ String exact=find(db,word,4);
+ if(!exact.isEmpty())return raw+"\n"+exact;
+ String[] words=word.split("\\s+");
+ if(words.length==1)return raw+"\nBrak hasła";
+ StringBuilder result=new StringBuilder();
+ for(int i=0;i<Math.min(words.length,4);i++){
+ String part=words[i].replaceAll("^[^\\p{L}]+|[^\\p{L}]+$","");
+ if(part.isEmpty())continue;
+ String meaning=find(db,part,2);
+ if(result.length()>0)result.append("\n");
+ result.append(part).append(": ").append(meaning.isEmpty()?"—":meaning.replace("\n","; "));
  }
- return result.toString().equals(raw)?raw+"\nBrak hasła w słowniku":result.toString();
+ if(words.length>4)result.append("\n…");
+ return result.toString();
+ }
  }catch(Exception e){return raw+"\nSłownik niedostępny";}
+ }
+ static String find(SQLiteDatabase db,String word,int limit){
+ LinkedHashSet<String> meanings=new LinkedHashSet<>();
+ try(Cursor c=db.rawQuery("SELECT DISTINCT gloss FROM entries WHERE word=? ORDER BY CASE WHEN lemma=? THEN 0 ELSE 1 END LIMIT 20",new String[]{word,word})){
+ while(c.moveToNext()&&meanings.size()<limit){
+ String g=c.getString(0).trim();
+ if(g.length()>100)g=g.substring(0,97)+"…";
+ if(!g.isEmpty())meanings.add(g);
+ }
+ }
+ return android.text.TextUtils.join("\n",meanings);
  }
 }
