@@ -1,0 +1,3 @@
+# Jedno hasło w wierszu: angielski = polski
+I can = mogę; potrafię
+next = następny; kolejny; potem
