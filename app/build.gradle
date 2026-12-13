@@ -6,8 +6,8 @@ android {
  applicationId 'pl.ewakacha.screwdriver'
  minSdk 26
  targetSdk 35
- versionCode 6
- versionName '0.6'
+ versionCode 7
+ versionName '0.7'
  }
 }
 dependencies { implementation 'com.google.mlkit:text-recognition:16.0.1' }
