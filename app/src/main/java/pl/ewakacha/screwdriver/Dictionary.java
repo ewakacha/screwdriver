@@ -16,6 +16,7 @@ class Dictionary {
  if(!temp.renameTo(file))throw new IOException("database copy");
  }
  try(SQLiteDatabase db=SQLiteDatabase.openDatabase(file.getPath(),null,SQLiteDatabase.OPEN_READONLY)){
+ String own=custom(context,word);if(own!=null)return raw+"\n"+own;
  String exact=find(db,word,4);
  if(!exact.isEmpty())return raw+"\n"+exact;
  String[] words=word.split("\\s+");
@@ -24,7 +25,7 @@ class Dictionary {
  for(int i=0;i<Math.min(words.length,4);i++){
  String part=words[i].replaceAll("^[^\\p{L}]+|[^\\p{L}]+$","");
  if(part.isEmpty())continue;
- String meaning=find(db,part,2);
+ String meaning=custom(context,part);if(meaning==null)meaning=find(db,part,2);
  if(result.length()>0)result.append("\n");
  result.append(part).append(": ").append(meaning.isEmpty()?"—":meaning.replace("\n","; "));
  }
@@ -32,6 +33,13 @@ class Dictionary {
  return result.toString();
  }
  }catch(Exception e){return raw+"\nSłownik niedostępny";}
+ }
+ static String custom(Context c,String word){
+ File f=new File(c.getFilesDir(),"moje_slowa.txt");
+ try(BufferedReader reader=new BufferedReader(new InputStreamReader(f.exists()?new FileInputStream(f):c.getAssets().open("moje_slowa.txt"),java.nio.charset.StandardCharsets.UTF_8))){
+ String line;while((line=reader.readLine())!=null){if(line.trim().startsWith("#"))continue;int i=line.indexOf('=');if(i>0&&line.substring(0,i).trim().equalsIgnoreCase(word))return line.substring(i+1).trim();}
+ }catch(IOException ignored){}
+ return null;
  }
  static String find(SQLiteDatabase db,String word,int limit){
  LinkedHashSet<String> meanings=new LinkedHashSet<>();
