@@ -44,7 +44,7 @@ public class OverlayService extends Service {
  int cw=Math.min(w-dp(4),im.getWidth()-l),ch=Math.min(h-dp(4),im.getHeight()-t);
  if(cw<=0||ch<=0){full.recycle();showBubble("Poza ekranem");return;}
  Bitmap crop=Bitmap.createBitmap(full,l,t,cw,ch);if(crop!=full)full.recycle();
- recognizer.process(com.google.mlkit.vision.common.InputImage.fromBitmap(crop,0)).addOnSuccessListener(result->{if(held&&generation==token)showBubble(result.getText().isEmpty()?"Nie rozpoznano tekstu":result.getText());}).addOnFailureListener(e->{if(held&&generation==token)showBubble("Błąd odczytu");}).addOnCompleteListener(task->crop.recycle());
+ recognizer.process(com.google.mlkit.vision.common.InputImage.fromBitmap(crop,0)).addOnSuccessListener(result->{if(held&&generation==token)showBubble(result.getText().isEmpty()?"Nie rozpoznano tekstu":Dictionary.lookup(this,result.getText()));}).addOnFailureListener(e->{if(held&&generation==token)showBubble("Błąd odczytu");}).addOnCompleteListener(task->crop.recycle());
  }catch(Exception e){showBubble("Błąd obrazu");}
  }
  int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}
