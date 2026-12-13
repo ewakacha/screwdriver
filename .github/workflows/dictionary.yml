@@ -11,10 +11,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Download raw Polish Wiktionary
-        run: curl --fail --location --retry 3 --max-time 300 https://kaikki.org/plwiktionary/raw-wiktextract-data.jsonl.gz -o /tmp/wiktionary.jsonl.gz
       - name: Generate and inspect dictionary
         run: |
-          python3 tools/build_dictionary.py /tmp/wiktionary.jsonl.gz /tmp/dictionary.db
+          python3 tools/build_dictionary.py dict-eng-pol-json-main.zip /tmp/dictionary.db
           ls -lh /tmp/dictionary.db
-          sha256sum /tmp/wiktionary.jsonl.gz
+          sha256sum dict-eng-pol-json-main.zip

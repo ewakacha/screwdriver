@@ -7,8 +7,8 @@ import java.util.*;
 class Dictionary {
  static String lookup(Context context,String raw){
  String word=raw.trim().replaceAll("^[^\\p{L}]+|[^\\p{L}]+$","").toLowerCase(Locale.ROOT);
- if(word.isEmpty())return raw;
- File file=new File(context.getFilesDir(),"dictionary-v5.db");
+ if(word.isEmpty() || Arrays.asList("a","an","the","at").contains(word))return raw;
+ File file=new File(context.getFilesDir(),"dictionary-v6.db");
  try {
  if(!file.exists()){
  File temp=new File(context.getFilesDir(),"dictionary.tmp");
@@ -24,7 +24,7 @@ class Dictionary {
  StringBuilder result=new StringBuilder();
  for(int i=0;i<Math.min(words.length,4);i++){
  String part=words[i].replaceAll("^[^\\p{L}]+|[^\\p{L}]+$","");
- if(part.isEmpty())continue;
+ if(part.isEmpty() || Arrays.asList("a","an","the","at").contains(part))continue;
  String meaning=custom(context,part);if(meaning==null)meaning=find(db,part,2);
  if(result.length()>0)result.append("\n");
  result.append(part).append(": ").append(meaning.isEmpty()?"—":meaning.replace("\n","; "));
@@ -46,7 +46,7 @@ class Dictionary {
  try(Cursor c=db.rawQuery("SELECT DISTINCT gloss FROM entries WHERE word=? ORDER BY CASE WHEN lemma=? THEN 0 ELSE 1 END LIMIT 20",new String[]{word,word})){
  while(c.moveToNext()&&meanings.size()<limit){
  String g=c.getString(0).trim();
- if(g.length()>100)g=g.substring(0,97)+"…";
+ if(g.length()>160)g=g.substring(0,157)+"…";
  if(!g.isEmpty())meanings.add(g);
  }
  }

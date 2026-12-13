@@ -1,9 +1,6 @@
 # Dane słownikowe
-Źródło: współtwórcy polskiego Wikisłownika, https://pl.wiktionary.org/ (historia autorów na stronach haseł).
-Ekstrakcja: surowe dane Wiktextract, https://kaikki.org/plwiktionary/raw-wiktextract-data.jsonl.gz
-Licencja danych: CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
-Zmiany: wybór haseł angielskich, znaczeń, form i kwalifikatorów, indeksowanie SQLite, uproszczenie prezentacji.
-Baza po przetworzeniu jest udostępniana na CC BY-SA 4.0. Generator: tools/build_dictionary.py.
-Nie dołączamy ilustracji, nagrań ani pól cytatów. Nie przeprowadzono indywidualnego audytu wszystkich definicji.
-ML Kit: https://developers.google.com/ml-kit/terms oraz https://developers.google.com/ml-kit/android-data-disclosure
-Obraz ekranu jest przetwarzany lokalnie; biblioteka może zbierać dane diagnostyczne.
+Autorzy oryginału: Tadeusz Piotrowski, Zygmunt Saloni (FreeDict, https://freedict.org/).
+Konwersja JSON i modyfikacje: Kamil Nowakowski.
+Źródło i pełna licencja: dict-eng-pol-json-main.zip (README.md, LICENSE, dane JSON).
+Dane i baza po przetworzeniu: GNU GPL v3 lub nowsza. Generator tools/build_dictionary.py również na GPL v3 lub nowszej. Zmiany: wybór znaczeń, indeks SQLite, uzupełnienie wybranych form.
+ML Kit: https://developers.google.com/ml-kit/terms

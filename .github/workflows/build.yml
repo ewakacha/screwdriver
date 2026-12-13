@@ -24,15 +24,16 @@ jobs:
           gradle-version: '8.9'
       - name: Prepare offline dictionary
         run: |
-          curl --fail --location --retry 3 --max-time 300 https://kaikki.org/plwiktionary/raw-wiktextract-data.jsonl.gz -o /tmp/wiktionary.jsonl.gz
-          python3 tools/build_dictionary.py /tmp/wiktionary.jsonl.gz app/src/main/assets/dictionary.db
+          python3 tools/build_dictionary.py dict-eng-pol-json-main.zip app/src/main/assets/dictionary.db
           cp DICTIONARY-LICENSE.md moje_slowa.txt app/src/main/assets/
       - uses: actions/upload-artifact@v4
         with:
-          name: dictionary-CC-BY-SA
+          name: dictionary-GPL
           path: |
             app/src/main/assets/dictionary.db
             DICTIONARY-LICENSE.md
+            dict-eng-pol-json-main.zip
+            tools/build_dictionary.py
       - name: Prepare private signing key
         env:
           SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
