@@ -1,6 +1,8 @@
 name: Build APK
 on:
   push:
+    paths-ignore:
+      - 'moje_slowa.txt'
   workflow_dispatch:
 jobs:
   build:
@@ -18,7 +20,7 @@ jobs:
         run: |
           curl --fail --location --retry 3 --max-time 300 https://kaikki.org/plwiktionary/raw-wiktextract-data.jsonl.gz -o /tmp/wiktionary.jsonl.gz
           python3 tools/build_dictionary.py /tmp/wiktionary.jsonl.gz app/src/main/assets/dictionary.db
-          cp DICTIONARY-LICENSE.md app/src/main/assets/
+          cp DICTIONARY-LICENSE.md moje_slowa.txt app/src/main/assets/
       - uses: actions/upload-artifact@v4
         with:
           name: dictionary-CC-BY-SA
