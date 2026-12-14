@@ -13,7 +13,7 @@ public class OverlayService extends Service {
  android.media.ImageReader reader;
  android.os.Handler handler=new android.os.Handler(android.os.Looper.getMainLooper());
  com.google.mlkit.vision.text.TextRecognizer recognizer;
- TextView bubble; boolean held, moved; int generation;
+ View bubble; boolean pinned, held, moved; int generation;
  Runnable hold=()->{held=true;readText();};
  public int onStartCommand(Intent i,int flags,int id){
  if(i==null){stopSelf();return START_NOT_STICKY;}
@@ -32,8 +32,29 @@ public class OverlayService extends Service {
  }catch(Exception e){Toast.makeText(this,"Nie można uruchomić odczytu",Toast.LENGTH_LONG).show();stopSelf();}
  return START_NOT_STICKY;
  }
- void hideBubble(){generation++;held=false;if(bubble!=null){wm.removeView(bubble);bubble=null;}}
- void showBubble(String text){if(!held)return;if(bubble==null){bubble=new TextView(this);bubble.setTextColor(0xff222222);bubble.setBackgroundColor(0xffe6f4f1);bubble.setPadding(dp(10),dp(8),dp(10),dp(8));bubble.setTextSize(16);android.util.DisplayMetrics m=new android.util.DisplayMetrics();wm.getDefaultDisplay().getMetrics(m);int width=m.widthPixels-dp(16);bubble.setMaxLines(9);bubble.setEllipsize(android.text.TextUtils.TruncateAt.END);bubble.setText(text);bubble.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));int bh=bubble.getMeasuredHeight();WindowManager.LayoutParams p=params(width,WindowManager.LayoutParams.WRAP_CONTENT,WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);p.alpha=.85f;p.x=dp(8);p.y=y+h+dp(4);if(p.y+bh>m.heightPixels-dp(32))p.y=Math.max(0,y-bh-dp(4));wm.addView(bubble,p);}bubble.setText(text);}
+ void hideBubble(){generation++;held=false;pinned=false;if(bubble!=null){wm.removeView(bubble);bubble=null;}}
+ void releaseBubble(){if(pinned){held=false;generation++;}else hideBubble();}
+ void showBubble(String text){
+ if(!held)return;
+ if(bubble!=null){wm.removeView(bubble);bubble=null;}
+ TextView label=new TextView(this);label.setTextColor(0xff222222);label.setBackgroundColor(0xffe6f4f1);label.setPadding(dp(10),dp(8),dp(10),dp(8));label.setTextSize(16);label.setText(text);
+ android.util.DisplayMetrics m=new android.util.DisplayMetrics();wm.getDefaultDisplay().getMetrics(m);
+ int width=m.widthPixels-dp(16), bottom=m.heightPixels-dp(48), gap=dp(4);
+ label.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
+ int bh=label.getMeasuredHeight(), below=Math.max(0,bottom-y-h-gap), above=Math.max(0,y-gap);
+ boolean useBelow=bh<=below||below>=above;
+ pinned=bh>Math.max(above,below);
+ int height=bh;
+ if(pinned){
+ LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);
+ TextView close=new TextView(this);close.setText("×");close.setTextSize(26);close.setGravity(Gravity.CENTER);close.setTextColor(0xff176e66);close.setBackgroundColor(0xffb9ded2);close.setContentDescription("Zamknij tłumaczenie");
+ LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(48),dp(48));cp.gravity=Gravity.RIGHT;panel.addView(close,cp);close.setOnClickListener(v->hideBubble());
+ ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);scroll.addView(label);
+ height=Math.max(dp(96),bottom-dp(16));panel.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));bubble=panel;
+ }else bubble=label;
+ WindowManager.LayoutParams p=params(width,height,pinned?0:WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
+ p.alpha=pinned?1f:.85f;p.x=dp(8);p.y=pinned?dp(8):(useBelow?y+h+gap:Math.max(0,y-bh-gap));wm.addView(bubble,p);
+ }
  void readText(){int token=++generation;if(reader==null||recognizer==null){showBubble("Brak obrazu");return;}
  try(android.media.Image im=reader.acquireLatestImage()){
  if(im==null){handler.postDelayed(()->{if(held&&generation==token)readText();},100);return;}
@@ -64,10 +85,11 @@ public class OverlayService extends Service {
  void save(){getSharedPreferences("frame",0).edit().putInt("x",x).putInt("y",y).putInt("w",w).putInt("h",h).putBoolean("left",left).apply();}
  TextView button(String s,String desc){TextView t=new TextView(this);t.setText(s);t.setTextSize(20);t.setGravity(Gravity.CENTER);t.setTextColor(0xffffffff);t.setBackgroundColor(0x99248d80);t.setContentDescription(desc);controls.addView(t,new LinearLayout.LayoutParams(dp(38),dp(36)));return t;}
  void drag(TextView t,boolean resize){t.setOnTouchListener((v,e)->{switch(e.getActionMasked()){
- case MotionEvent.ACTION_DOWN:downX=e.getRawX();downY=e.getRawY();startX=x;startY=y;startW=w;startH=h;moved=false;if(!resize)handler.postDelayed(hold,500);return true;
+ case MotionEvent.ACTION_DOWN:hideBubble();downX=e.getRawX();downY=e.getRawY();startX=x;startY=y;startW=w;startH=h;moved=false;if(!resize)handler.postDelayed(hold,500);return true;
  case MotionEvent.ACTION_MOVE:int dx=Math.round(e.getRawX()-downX),dy=Math.round(e.getRawY()-downY);
  if(!resize&&!moved){if(Math.abs(dx)<dp(8)&&Math.abs(dy)<dp(8))return true;moved=true;handler.removeCallbacks(hold);hideBubble();}if(resize){w=startW+(left?-dx:dx);h=startH+dy;if(left)x=startX+startW-Math.max(dp(40),w);}else{x=startX+dx;y=startY+dy;}refresh();return true;
- case MotionEvent.ACTION_UP:case MotionEvent.ACTION_CANCEL:handler.removeCallbacks(hold);hideBubble();save();return true;
+ case MotionEvent.ACTION_UP:handler.removeCallbacks(hold);releaseBubble();save();return true;
+ case MotionEvent.ACTION_CANCEL:handler.removeCallbacks(hold);hideBubble();save();return true;
  }return false;});}
  public void onCreate(){super.onCreate();wm=(WindowManager)getSystemService(WINDOW_SERVICE);
  android.content.SharedPreferences p=getSharedPreferences("frame",0);
@@ -77,7 +99,7 @@ public class OverlayService extends Service {
  controls=new LinearLayout(this);controls.setOrientation(LinearLayout.VERTICAL);
  drag(button("✥","Przesuń ramkę"),false);
  drag(button("↘","Zmień rozmiar ramki"),true);
- button("⇄","Zmień stronę uchwytu").setOnClickListener(v->{left=!left;refresh();save();});
+ button("⇄","Zmień stronę uchwytu").setOnClickListener(v->{hideBubble();left=!left;refresh();save();});
  button("×","Zamknij ramkę").setOnClickListener(v->{save();stopSelf();});
  gp=params(dp(38),dp(144),0);gp.x=left?x-dp(38):x+w;gp.y=y;wm.addView(controls,gp);
  }
