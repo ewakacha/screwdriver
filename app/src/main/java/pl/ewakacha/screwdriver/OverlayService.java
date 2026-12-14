@@ -42,7 +42,7 @@ public class OverlayService extends Service {
  int width=m.widthPixels-dp(16), bottom=m.heightPixels-dp(48), gap=dp(4);
  label.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
  int bh=label.getMeasuredHeight(), below=Math.max(0,bottom-y-h-gap), above=Math.max(0,y-gap);
- boolean useBelow=bh<=below||below>=above;
+ boolean useBelow=bh>above;
  pinned=bh>Math.max(above,below);
  int height=bh;
  if(pinned){
