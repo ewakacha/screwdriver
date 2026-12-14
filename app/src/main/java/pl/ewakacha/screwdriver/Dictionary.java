@@ -26,11 +26,12 @@ class Dictionary {
  String part=words[i].replaceAll("^[^\\p{L}]+|[^\\p{L}]+$","");
  if(part.isEmpty() || Arrays.asList("a","an","the","at").contains(part))continue;
  String meaning=custom(context,part);if(meaning==null)meaning=resolve(context,db,part);
+ if(meaning.isEmpty())continue;
  if(result.length()>0)result.append("\n");
  result.append(part).append(": ").append(meaning.isEmpty()?"—":meaning.replace("\n","; "));
  }
 
- return result.toString();
+ return result.length()==0?raw+"\nBrak hasła":result.toString();
  }
  }catch(Exception e){return raw+"\nSłownik niedostępny";}
  }
