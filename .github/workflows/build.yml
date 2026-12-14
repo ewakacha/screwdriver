@@ -24,7 +24,8 @@ jobs:
           gradle-version: '8.9'
       - name: Prepare offline dictionary
         run: |
-          python3 tools/build_dictionary.py dict-eng-pol-json-main.zip app/src/main/assets/dictionary.db
+          curl --fail --location --retry 3 https://raw.githubusercontent.com/unimorph/eng/master/eng -o english-forms.tsv
+          python3 tools/build_dictionary.py dict-eng-pol-json-main.zip app/src/main/assets/dictionary.db english-forms.tsv
           cp DICTIONARY-LICENSE.md moje_slowa.txt app/src/main/assets/
       - uses: actions/upload-artifact@v4
         with:
@@ -34,6 +35,7 @@ jobs:
             DICTIONARY-LICENSE.md
             dict-eng-pol-json-main.zip
             tools/build_dictionary.py
+            english-forms.tsv
       - name: Prepare private signing key
         env:
           SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
