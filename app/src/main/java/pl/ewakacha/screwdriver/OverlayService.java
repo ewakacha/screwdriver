@@ -108,7 +108,7 @@ public class OverlayService extends Service {
             generation++;
         } else hideBubble();
     }
-    TextView bubbleLabel(String text) {
+    TextView bubbleLabel(CharSequence text) {
         TextView label=new TextView(this);
         label.setTextColor(0xff222222);
         label.setBackgroundColor(0xffe6f4f1);
@@ -149,7 +149,7 @@ public class OverlayService extends Service {
         handler.postDelayed(animateDots,250);
     }
 
-    void showBubble(String text) {
+    void showBubble(CharSequence text) {
         if(!held || destroyed)return;
         removeBubble();
         TextView label=bubbleLabel(text);
@@ -218,7 +218,7 @@ public class OverlayService extends Service {
                         long ocrMs=SystemClock.elapsedRealtime()-ocrStart;
                         dictionaryWorker.execute(()->{
                             long lookupStart=SystemClock.elapsedRealtime();
-                            String translation=Dictionary.lookup(getApplicationContext(),raw);
+                            CharSequence translation=Dictionary.lookup(getApplicationContext(),raw);
                             long lookupMs=SystemClock.elapsedRealtime()-lookupStart;
                             handler.post(()->{
                                 if(current(token)){

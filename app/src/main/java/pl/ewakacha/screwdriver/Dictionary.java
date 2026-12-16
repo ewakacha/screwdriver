@@ -3,6 +3,11 @@ package pl.ewakacha.screwdriver;
 import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
+import android.graphics.Paint;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.LineHeightSpan;
 import java.io.*;
 import java.util.*;
 
@@ -54,30 +59,66 @@ class Dictionary {
             .replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
     }
 
-    static String lookup(Context context, String raw) {
+    static CharSequence lookup(Context context, String raw) {
         String word = normalize(raw);
         if (word.isEmpty() || SKIP.contains(word)) return raw;
         try (SQLiteDatabase ko = open(context,KO_DB,"koreader.db");
              SQLiteDatabase old = open(context,OLD_DB,"dictionary.db")) {
-            if(ko==null && old==null) return raw+"\nSłownik niedostępny";
+            SpannableStringBuilder result = new SpannableStringBuilder();
+            int gap = Math.max(1, Math.round(5 * context.getResources().getDisplayMetrics().density));
+            if(ko==null && old==null) {
+                addEntry(result,raw,"Słownik niedostępny",gap);
+                return result;
+            }
             Map<String,String> own = customWords(context);
             String exact = resolve(ko, old, own, word);
-            if (!exact.isEmpty()) return raw + "\n" + exact;
+            if (!exact.isEmpty()) {
+                addEntry(result,raw,exact,gap);
+                return result;
+            }
             String[] words = word.split(" ");
-            if (words.length == 1) return raw + "\nBrak hasła";
-            StringBuilder result = new StringBuilder();
+            if (words.length == 1) {
+                addEntry(result,raw,"Brak hasła",gap);
+                return result;
+            }
             for (String part : words) {
                 part = normalize(part);
                 if (part.isEmpty() || SKIP.contains(part)) continue;
                 String meaning = resolve(ko,old,own,part);
                 if (meaning.isEmpty()) continue;
-                if (result.length() > 0) result.append("\n");
-                result.append(part).append(": ").append(meaning.replace("\n", "; "));
+                addEntry(result,part,meaning,gap);
             }
-            return result.length() == 0 ? raw + "\nBrak hasła" : result.toString();
+            if (result.length()==0) addEntry(result,raw,"Brak hasła",gap);
+            return result;
         } catch (Exception e) {
             android.util.Log.w("Screwdriver", "Błąd bazy słownika", e);
             return raw + "\nSłownik niedostępny";
+        }
+    }
+
+    // Formatowanie strukturalne: kolor nakładamy tylko na pole hasła,
+    // a nie na fragmenty tłumaczenia zawierające dwukropki, myślniki itp.
+    private static void addEntry(SpannableStringBuilder out,String word,String meaning,int gap) {
+        if (out.length()>0) {
+            out.append("\n");
+            int spacer=out.length();
+            out.append("\u00a0\n");
+            out.setSpan(new EntryGap(gap),spacer,out.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        int start=out.length();
+        out.append(word.trim().replaceAll("\\s+"," "));
+        out.setSpan(new ForegroundColorSpan(0xff176e66),start,out.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        out.append(" – ").append(meaning.replace("\n","; "));
+    }
+
+    private static final class EntryGap implements LineHeightSpan {
+        private final int height;
+        EntryGap(int height){this.height=height;}
+        public void chooseHeight(CharSequence text,int start,int end,int spanstartv,int v,Paint.FontMetricsInt fm){
+            fm.ascent=-height;
+            fm.top=-height;
+            fm.descent=0;
+            fm.bottom=0;
         }
     }
 
