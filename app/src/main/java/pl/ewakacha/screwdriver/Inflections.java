@@ -33,6 +33,25 @@ final class Inflections {
         return out;
     }
 
+    static Set<String> familyCandidates(String word) {
+        LinkedHashSet<String> out = new LinkedHashSet<>();
+        if (word.length() < 5 || !word.matches("[a-z]+")) return out;
+        for(String suffix : new String[]{"ness","less","ful","ment","ly","able","ible","ity","ance","ence"}) {
+            if(!word.endsWith(suffix)) continue;
+            String stem=word.substring(0,word.length()-suffix.length());
+            if(stem.length()<3)continue;
+            out.add(stem);
+            if(stem.endsWith("i")) out.add(stem.substring(0,stem.length()-1)+"y");
+            if(stem.endsWith("ab")) out.add(stem.substring(0,stem.length()-2)+"able");
+            if(stem.endsWith("ib")) out.add(stem.substring(0,stem.length()-2)+"ible");
+            if(suffix.equals("ence"))out.add(stem+"ent");
+            if(suffix.equals("ance"))out.add(stem+"ant");
+            if(!stem.endsWith("e"))out.add(stem+"e");
+        }
+        out.remove(word);
+        return out;
+    }
+
     private static void comparative(Set<String> out, String stem) {
         // Tylko hipoteza, nigdy nie udajemy pewnego rozpoznania słowa.
         variants(out, stem, false);

@@ -36,6 +36,21 @@ jobs:
             dict-eng-pol-json-main.zip
             tools/build_dictionary.py
             english-forms.tsv
+      - name: Prepare separate KOReader dictionary
+        run: |
+          curl --fail --location --retry 3 https://github.com/DanielGregorini/koreader-dicts/releases/download/v1.3.0/en-pl.zip -o en-pl.zip
+          echo '6596080d6081b1727b96991e54a61629c9f1282da460dd550d35311fc7e0bea4  en-pl.zip' | sha256sum --check
+          python3 tools/build_koreader.py en-pl.zip app/src/main/assets/koreader.db
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dictionary-KOReader-CC-BY-SA
+          path: |
+            app/src/main/assets/koreader.db
+            app/src/main/assets/koreader-LICENSE.txt
+            app/src/main/assets/koreader-ATTRIBUTION.txt
+            en-pl.zip
+            tools/build_koreader.py
+            DICTIONARY-LICENSE.md
       - name: Prepare private signing key
         env:
           SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
@@ -71,3 +86,4 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk screwdriver.apk
           TAG="build-${GITHUB_RUN_NUMBER}"
           gh release create "$TAG" screwdriver.apk --target "$GITHUB_SHA" --title "Screwdriver – build ${GITHUB_RUN_NUMBER}" --notes "Wersja testowa Android. Stały podpis Screwdriver. Przejście z wcześniejszego podpisu testowego może wymagać odinstalowania aplikacji." --latest
+

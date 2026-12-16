@@ -11,3 +11,13 @@ UniMorph English: https://github.com/unimorph/eng (źródło według README: Wik
 
 ## Uzupełnienia Screwdriver (0.11)
 Własne krótkie polskie objaśnienia najczęstszych braków oraz ręczne pary odmian znajdują się w generatorze `tools/build_dictionary.py`. Objaśnienia są udostępniane na tej samej licencji GPL v3 lub nowszej co baza; pary odmian na CC BY-SA 3.0. Awaryjne reguły w aplikacji podają możliwą formę podstawową tylko przy braku wcześniejszego dopasowania.
+
+## Główna baza KOReader EN–PL (0.12)
+* Projekt: Daniel Gregorini, **koreader-dicts**, https://github.com/DanielGregorini/koreader-dicts
+* Wydanie v1.3.0: https://github.com/DanielGregorini/koreader-dicts/releases/tag/v1.3.0
+* Archiwum: https://github.com/DanielGregorini/koreader-dicts/releases/download/v1.3.0/en-pl.zip (SHA-256: 6596080d6081b1727b96991e54a61629c9f1282da460dd550d35311fc7e0bea4).
+* Źródła: Princeton WordNet 3.0, plWordNet przez Open Multilingual WordNet 1.4, angielski Wikisłownik przez Kaikki.org/Wiktextract (Tatu Ylönen).
+* Licencja bazy: Creative Commons Attribution-ShareAlike 4.0 International, https://creativecommons.org/licenses/by-sa/4.0/.
+* Zmiany Screwdriver: wybór maksymalnie sześciu polskich odpowiedników z różnych części mowy; pominięcie definicji, wymowy i przykładów; normalizacja i deduplikacja haseł; filtrowanie mapy odmienionych form; konwersja do SQLite.
+* Dane KOReader są przechowywane oddzielnie w `koreader.db` i udostępniane na CC BY-SA 4.0. Oryginalne `koreader-LICENSE.txt` i `koreader-ATTRIBUTION.txt` są w zasobach APK oraz w osobnym artefakcie kompilacji razem z archiwum źródłowym i generatorem.
+* Dotychczasowy słownik FreeDict i mapa UniMorph zachowują własne licencje oraz oddzielną bazę.
