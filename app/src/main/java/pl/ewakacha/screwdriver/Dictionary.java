@@ -1,74 +1,133 @@
 package pl.ewakacha.screwdriver;
+
 import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import java.io.*;
 import java.util.*;
+
 class Dictionary {
- static String lookup(Context context,String raw){
- String word=raw.trim().replaceAll("^[^\\p{L}]+|[^\\p{L}]+$","").toLowerCase(Locale.ROOT);
- if(word.isEmpty() || Arrays.asList("a","an","the","at").contains(word))return raw;
- File file=new File(context.getFilesDir(),"dictionary-v9.db");
- try {
- if(!file.exists()){
- File temp=new File(context.getFilesDir(),"dictionary.tmp");
- try(InputStream in=context.getAssets().open("dictionary.db");OutputStream out=new FileOutputStream(temp)){byte[] buf=new byte[65536];int n;while((n=in.read(buf))!=-1)out.write(buf,0,n);}
- if(!temp.renameTo(file))throw new IOException("database copy");
- }
- try(SQLiteDatabase db=SQLiteDatabase.openDatabase(file.getPath(),null,SQLiteDatabase.OPEN_READONLY)){
- String own=custom(context,word);if(own!=null)return raw+"\n"+own;
- String exact=resolve(context,db,word);
- if(!exact.isEmpty())return raw+"\n"+exact;
- String[] words=word.split("\\s+");
- if(words.length==1)return raw+"\nBrak hasła";
- StringBuilder result=new StringBuilder();
- for(int i=0;i<words.length;i++){
- String part=words[i].replaceAll("^[^\\p{L}]+|[^\\p{L}]+$","");
- if(part.isEmpty() || Arrays.asList("a","an","the","at").contains(part))continue;
- String meaning=custom(context,part);if(meaning==null)meaning=resolve(context,db,part);
- if(meaning.isEmpty())continue;
- if(result.length()>0)result.append("\n");
- result.append(part).append(": ").append(meaning.isEmpty()?"—":meaning.replace("\n","; "));
- }
+    // Zmiana nazwy przy zmianie danych wymusza odczyt nowej bazy po aktualizacji APK.
+    // Nie dotykamy pliku moje_slowa.txt ani ustawień ramki.
+    private static final String DB_NAME = "dictionary-v11.db";
+    private static final Set<String> SKIP = new HashSet<>(Arrays.asList("a","an","the","at"));
 
- return result.length()==0?raw+"\nBrak hasła":result.toString();
- }
- }catch(Exception e){return raw+"\nSłownik niedostępny";}
- }
- static String resolve(Context context,SQLiteDatabase db,String word){
- String own=custom(context,word);if(own!=null)return own;
- String exact=find(db,word,0);
- LinkedHashSet<String> seen=new LinkedHashSet<>();
- StringBuilder out=new StringBuilder(exact);
- if(!exact.isEmpty())seen.addAll(Arrays.asList(exact.split("\\n")));
- try(Cursor c=db.rawQuery("SELECT lemma FROM forms WHERE word=? ORDER BY lemma",new String[]{word})){
- while(c.moveToNext()){
- String lemma=c.getString(0);String meaning=custom(context,lemma);
- if(meaning==null)meaning=find(db,lemma,0);
- for(String g:meaning.split("\\n"))if(!g.isEmpty()&&seen.add(g)){
- if(out.length()>0)out.append("\n");
- out.append("od ").append(lemma).append(": ").append(g);
- }
- }
- }
- return out.toString();
- }
- static String custom(Context c,String word){
- File f=new File(c.getFilesDir(),"moje_slowa.txt");
- try(BufferedReader reader=new BufferedReader(new InputStreamReader(f.exists()?new FileInputStream(f):c.getAssets().open("moje_slowa.txt"),java.nio.charset.StandardCharsets.UTF_8))){
- String line;while((line=reader.readLine())!=null){if(line.trim().startsWith("#"))continue;int i=line.indexOf('=');if(i>0&&line.substring(0,i).trim().equalsIgnoreCase(word))return line.substring(i+1).trim();}
- }catch(IOException ignored){}
- return null;
- }
- static String find(SQLiteDatabase db,String word,int limit){
- LinkedHashSet<String> meanings=new LinkedHashSet<>();
- try(Cursor c=db.rawQuery("SELECT DISTINCT gloss FROM entries WHERE word=? ORDER BY CASE WHEN lemma=? THEN 0 ELSE 1 END",new String[]{word,word})){
- while(c.moveToNext()){
- String g=c.getString(0).trim();
+    private static synchronized File databaseFile(Context context) throws IOException {
+        File file = new File(context.getFilesDir(), DB_NAME);
+        if (!file.exists() || file.length() == 0) {
+            File temp = new File(context.getFilesDir(), DB_NAME + ".tmp");
+            try (InputStream in = context.getAssets().open("dictionary.db");
+                 OutputStream out = new FileOutputStream(temp)) {
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+            }
+            if (!temp.renameTo(file)) throw new IOException("database copy");
+        }
+        return file;
+    }
 
- if(!g.isEmpty())meanings.add(g);
- }
- }
- return android.text.TextUtils.join("\n",meanings);
- }
+    static void warmUp(Context context) {
+        try (SQLiteDatabase db = SQLiteDatabase.openDatabase(databaseFile(context).getPath(), null, SQLiteDatabase.OPEN_READONLY)) {
+            find(db, "long");
+        } catch (Exception e) {
+            android.util.Log.w("Screwdriver", "Nie udało się przygotować bazy", e);
+        }
+    }
+
+    private static String normalize(String word) {
+        return word.trim().replaceAll("^[^\\p{L}]+|[^\\p{L}]+$", "")
+            .replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+    }
+
+    static String lookup(Context context, String raw) {
+        String word = normalize(raw);
+        if (word.isEmpty() || SKIP.contains(word)) return raw;
+        try (SQLiteDatabase db = SQLiteDatabase.openDatabase(databaseFile(context).getPath(), null, SQLiteDatabase.OPEN_READONLY)) {
+            Map<String,String> own = customWords(context);
+            String exact = resolve(db, own, word);
+            if (!exact.isEmpty()) return raw + "\n" + exact;
+            String[] words = word.split(" ");
+            if (words.length == 1) return raw + "\nBrak hasła";
+            StringBuilder result = new StringBuilder();
+            for (String part : words) {
+                part = normalize(part);
+                if (part.isEmpty() || SKIP.contains(part)) continue;
+                String meaning = resolve(db, own, part);
+                if (meaning.isEmpty()) continue;
+                if (result.length() > 0) result.append("\n");
+                result.append(part).append(": ").append(meaning.replace("\n", "; "));
+            }
+            return result.length() == 0 ? raw + "\nBrak hasła" : result.toString();
+        } catch (Exception e) {
+            android.util.Log.w("Screwdriver", "Błąd bazy słownika", e);
+            return raw + "\nSłownik niedostępny";
+        }
+    }
+
+    private static String resolve(SQLiteDatabase db, Map<String,String> own, String word) {
+        if (own.containsKey(word)) return own.get(word);
+        String exact = find(db, word);
+        LinkedHashSet<String> seen = new LinkedHashSet<>();
+        if (!exact.isEmpty()) seen.addAll(Arrays.asList(exact.split("\n")));
+        StringBuilder out = new StringBuilder(exact);
+        try (Cursor c = db.rawQuery("SELECT lemma FROM forms WHERE word=? ORDER BY lemma", new String[]{word})) {
+            while (c.moveToNext()) {
+                String lemma = c.getString(0);
+                if (!lemma.equals(word)) appendMeaning(out, seen, lemma, meaning(db, own, lemma), false);
+            }
+        }
+
+        // Jeśli nie ma ani dokładnego hasła, ani pewnej odmiany, ostrożnie
+        // szukamy regularnej formy. Wynik jawnie oznaczamy jako możliwy.
+        if (out.length() == 0) {
+            for (String lemma : Inflections.candidates(word)) {
+                appendMeaning(out, seen, lemma, meaning(db, own, lemma), true);
+            }
+        }
+        return out.toString();
+    }
+
+    private static String meaning(SQLiteDatabase db, Map<String,String> own, String word) {
+        return own.containsKey(word) ? own.get(word) : find(db, word);
+    }
+
+    private static void appendMeaning(StringBuilder out, Set<String> seen, String lemma, String meaning, boolean tentative) {
+        for (String g : meaning.split("\n")) {
+            if (g.isEmpty() || !seen.add(g)) continue;
+            if (out.length() > 0) out.append("\n");
+            out.append(tentative ? "możliwa forma od " : "od ").append(lemma).append(": ").append(g);
+        }
+    }
+
+    private static Map<String,String> customWords(Context c) {
+        Map<String,String> own = new LinkedHashMap<>();
+        File f = new File(c.getFilesDir(), "moje_slowa.txt");
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                f.exists() ? new FileInputStream(f) : c.getAssets().open("moje_slowa.txt"),
+                java.nio.charset.StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (line.trim().startsWith("#")) continue;
+                int i = line.indexOf('=');
+                if (i > 0) {
+                    String k = normalize(line.substring(0, i));
+                    String v = line.substring(i+1).trim();
+                    if (!k.isEmpty() && !v.isEmpty() && !own.containsKey(k)) own.put(k, v);
+                }
+            }
+        } catch (IOException ignored) {}
+        return own;
+    }
+
+    private static String find(SQLiteDatabase db, String word) {
+        LinkedHashSet<String> meanings = new LinkedHashSet<>();
+        try (Cursor c = db.rawQuery("SELECT DISTINCT gloss FROM entries WHERE word=? ORDER BY CASE WHEN lemma=? THEN 0 ELSE 1 END", new String[]{word,word})) {
+            while (c.moveToNext()) {
+                String g = c.getString(0).trim();
+                if (!g.isEmpty()) meanings.add(g);
+            }
+        }
+        return android.text.TextUtils.join("\n", meanings);
+    }
 }

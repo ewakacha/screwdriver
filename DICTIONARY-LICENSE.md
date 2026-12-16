@@ -7,3 +7,7 @@ ML Kit: https://developers.google.com/ml-kit/terms
 
 ## Mapa odmiany (oddzielna tabela forms)
 UniMorph English: https://github.com/unimorph/eng (źródło według README: Wikipedia), CC BY-SA 3.0: https://creativecommons.org/licenses/by-sa/3.0/. Zmiany: odwrócenie par lemma–forma, normalizacja, filtrowanie według słownika, deduplikacja, uzupełnienie wybranych form. Tabela forms na CC BY-SA 3.0; oryginalny plik english-forms.tsv dostępny w artefakcie kompilacji. Cytowanie projektu: https://unimorph.github.io/.
+
+
+## Uzupełnienia Screwdriver (0.11)
+Własne krótkie polskie objaśnienia najczęstszych braków oraz ręczne pary odmian znajdują się w generatorze `tools/build_dictionary.py`. Objaśnienia są udostępniane na tej samej licencji GPL v3 lub nowszej co baza; pary odmian na CC BY-SA 3.0. Awaryjne reguły w aplikacji podają możliwą formę podstawową tylko przy braku wcześniejszego dopasowania.
