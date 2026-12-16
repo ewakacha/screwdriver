@@ -303,12 +303,11 @@ public class OverlayService extends Service {
                         iconPath(c,paint,13,20,20,20,20,13);
                         break;
                     case MOVE:
-                        iconPath(c,paint,12,3,12,21);
-                        iconPath(c,paint,3,12,21,12);
-                        iconPath(c,paint,8,7,12,3,16,7);
-                        iconPath(c,paint,8,17,12,21,16,17);
-                        iconPath(c,paint,7,8,3,12,7,16);
-                        iconPath(c,paint,17,8,21,12,17,16);
+                        // Dziewięć spokojnych kropek – uchwyt taki jak w instrukcji.
+                        paint.setStyle(Paint.Style.FILL);
+                        for(int row=5;row<=19;row+=7)
+                            for(int col=5;col<=19;col+=7)
+                                c.drawCircle(col,row,2f,paint);
                         break;
                     case SIDE:
                         iconPath(c,paint,4,8,20,8);
