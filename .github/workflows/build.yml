@@ -27,11 +27,17 @@ jobs:
           curl --fail --location --retry 3 https://raw.githubusercontent.com/unimorph/eng/master/eng -o english-forms.tsv
           python3 tools/build_dictionary.py dict-eng-pol-json-main.zip app/src/main/assets/dictionary.db english-forms.tsv
           cp DICTIONARY-LICENSE.md moje_slowa.txt app/src/main/assets/
+          unzip -p dict-eng-pol-json-main.zip dict-eng-pol-json-main/LICENSE > app/src/main/assets/freedict-LICENSE.txt
+          unzip -p dict-eng-pol-json-main.zip dict-eng-pol-json-main/README.md > app/src/main/assets/freedict-ATTRIBUTION.txt
+          test -s app/src/main/assets/freedict-LICENSE.txt
+          test -s app/src/main/assets/freedict-ATTRIBUTION.txt
       - uses: actions/upload-artifact@v4
         with:
           name: dictionary-GPL
           path: |
             app/src/main/assets/dictionary.db
+            app/src/main/assets/freedict-LICENSE.txt
+            app/src/main/assets/freedict-ATTRIBUTION.txt
             DICTIONARY-LICENSE.md
             dict-eng-pol-json-main.zip
             tools/build_dictionary.py

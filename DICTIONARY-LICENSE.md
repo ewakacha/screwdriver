@@ -1,7 +1,7 @@
 # Dane słownikowe
 Autorzy oryginału: Tadeusz Piotrowski, Zygmunt Saloni (FreeDict, https://freedict.org/).
 Konwersja JSON i modyfikacje: Kamil Nowakowski.
-Źródło i pełna licencja: dict-eng-pol-json-main.zip (README.md, LICENSE, dane JSON).
+Źródło i pełna licencja: dict-eng-pol-json-main.zip (README.md, LICENSE, dane JSON). Od wersji 0.14 oryginalne README i LICENSE są także dołączone do APK jako freedict-ATTRIBUTION.txt i freedict-LICENSE.txt.
 Dane i baza po przetworzeniu: GNU GPL v3 lub nowsza. Generator tools/build_dictionary.py również na GPL v3 lub nowszej. Zmiany: wybór znaczeń, indeks SQLite, uzupełnienie wybranych form.
 ML Kit: https://developers.google.com/ml-kit/terms
 
