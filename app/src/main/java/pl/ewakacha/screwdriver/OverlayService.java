@@ -123,8 +123,11 @@ public class OverlayService extends Service {
         wm.getDefaultDisplay().getMetrics(m);
         return m.heightPixels-dp(48);
     }
-    int controlsBottom() { return y+h+dp(2)+dp(36); }
-    int controlsWidth() { return dp(38)*4; }
+    int controlsBottom() { return y+h+controlsGap()+controlsHeight(); }
+    int controlsWidth() { return dp(38); }
+    int controlsHeight() { return dp(36)*4; }
+    int controlsGap() { return dp(2); }
+    int controlsReserve() { return controlsGap()+controlsHeight(); }
     int controlsX(int screenWidth) {
         return Math.max(0,Math.min(left?x:x+w-controlsWidth(),screenWidth-controlsWidth()));
     }
@@ -250,31 +253,83 @@ public class OverlayService extends Service {
         wm.getDefaultDisplay().getMetrics(m);
         // Uchwyt jest POD ramką: obie pionowe krawędzie ekranu są dostępne.
         w=Math.max(dp(40),Math.min(w,m.widthPixels));
-        h=Math.max(dp(24),Math.min(h,bottomLimit()-dp(38)));
+        h=Math.max(dp(24),Math.min(h,bottomLimit()-controlsReserve()));
         x=Math.max(0,Math.min(x,m.widthPixels-w));
-        y=Math.max(0,Math.min(y,bottomLimit()-h-dp(38)));
+        y=Math.max(0,Math.min(y,bottomLimit()-h-controlsReserve()));
     }
     void refresh() {
         clamp();
         fp.x=x;fp.y=y;fp.width=w;fp.height=h;
         android.util.DisplayMetrics m=new android.util.DisplayMetrics();
         wm.getDefaultDisplay().getMetrics(m);
-        gp.x=controlsX(m.widthPixels);gp.y=y+h+dp(2);
+        gp.x=controlsX(m.widthPixels);gp.y=y+h+controlsGap();
         wm.updateViewLayout(frame,fp);
         wm.updateViewLayout(controls,gp);
     }
     void save() {
-        getSharedPreferences("frame",0).edit().putInt("x",x).putInt("y",y).putInt("w",w)
-            .putInt("h",h).putBoolean("left",left).apply();
+        getSharedPreferences("frame",0).edit().putInt("x",x).putInt("y",y)
+            .remove("w").remove("h").putBoolean("left",left).apply();
     }
-    TextView button(String s,String desc) {
-        TextView t=new TextView(this);
-        t.setText(s);t.setTextSize(20);t.setGravity(Gravity.CENTER);t.setTextColor(0xffffffff);
-        t.setBackgroundColor(0x99248d80);t.setContentDescription(desc);
-        controls.addView(t,new LinearLayout.LayoutParams(dp(38),dp(36)));
+    // Rysowane ikony: wspólna grubość, zaokrąglone końce i
+    // stałe pole dotyku, niezależne od czcionki systemowej.
+    private static final int SCALE=0,MOVE=1,SIDE=2,CLOSE=3;
+    private void iconPath(Canvas c,Paint p,float... points) {
+        Path path=new Path();
+        path.moveTo(points[0],points[1]);
+        for(int i=2;i<points.length;i+=2)path.lineTo(points[i],points[i+1]);
+        c.drawPath(path,p);
+    }
+    View button(int symbol,String desc) {
+        View t=new View(this){
+            final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override public CharSequence getAccessibilityClassName(){return "android.widget.Button";}
+            @Override protected void onDraw(Canvas c) {
+                super.onDraw(c);
+                float size=dp(23),scale=size/24f;
+                c.save();
+                c.translate((getWidth()-size)/2f,(getHeight()-size)/2f);
+                c.scale(scale,scale);
+                paint.setColor(Color.WHITE);
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(2.15f);
+                paint.setStrokeCap(Paint.Cap.ROUND);
+                paint.setStrokeJoin(Paint.Join.ROUND);
+                switch(symbol) {
+                    case SCALE:
+                        // Zawsze skierowana ku narożnikowi, który się rozciąga.
+                        if(left){c.translate(24,0);c.scale(-1,1);}
+                        iconPath(c,paint,4,11,4,4,11,4);
+                        iconPath(c,paint,9,9,20,20);
+                        iconPath(c,paint,13,20,20,20,20,13);
+                        break;
+                    case MOVE:
+                        iconPath(c,paint,12,3,12,21);
+                        iconPath(c,paint,3,12,21,12);
+                        iconPath(c,paint,8,7,12,3,16,7);
+                        iconPath(c,paint,8,17,12,21,16,17);
+                        iconPath(c,paint,7,8,3,12,7,16);
+                        iconPath(c,paint,17,8,21,12,17,16);
+                        break;
+                    case SIDE:
+                        iconPath(c,paint,4,8,20,8);
+                        iconPath(c,paint,16,4,20,8,16,12);
+                        iconPath(c,paint,20,16,4,16);
+                        iconPath(c,paint,8,12,4,16,8,20);
+                        break;
+                    case CLOSE:
+                        iconPath(c,paint,6,6,18,18);
+                        iconPath(c,paint,18,6,6,18);
+                        break;
+                }
+                c.restore();
+            }
+        };
+        t.setContentDescription(desc);
+        t.setClickable(true);
+        controls.addView(t,new LinearLayout.LayoutParams(controlsWidth(),dp(36)));
         return t;
     }
-    void drag(TextView t,boolean resize) {
+    void drag(View t,boolean resize) {
         t.setOnTouchListener((v,e)->{
             switch(e.getActionMasked()){
                 case MotionEvent.ACTION_DOWN:
@@ -299,7 +354,7 @@ public class OverlayService extends Service {
                         wm.getDefaultDisplay().getMetrics(m);
                         int maxW=left?startX+startW:m.widthPixels-startX;
                         w=Math.max(dp(40),Math.min(maxW,startW+(left?-dx:dx)));
-                        h=Math.max(dp(24),Math.min(bottomLimit()-startY-dp(38),startH+dy));
+                        h=Math.max(dp(24),Math.min(bottomLimit()-startY-controlsReserve(),startH+dy));
                         if(left)x=startX+startW-w;
                     }else{x=startX+dx;y=startY+dy;}
                     refresh();return true;
@@ -316,7 +371,10 @@ public class OverlayService extends Service {
         super.onCreate();
         wm=(WindowManager)getSystemService(WINDOW_SERVICE);
         android.content.SharedPreferences p=getSharedPreferences("frame",0);
-        x=p.getInt("x",dp(24));y=p.getInt("y",dp(150));w=p.getInt("w",dp(180));h=p.getInt("h",dp(34));
+        x=p.getInt("x",dp(24));y=p.getInt("y",dp(150));
+        // Przy każdym pokazaniu ramki wracamy do szerokiego pola na tekst.
+        // Zachowujemy miejsce i stronę uchwytu, nie ostatni rozmiar.
+        w=dp(304);h=dp(72);
         left=p.getBoolean("left",false);clamp();
         frame=new View(this){
             Paint p=new Paint(3);
@@ -329,15 +387,21 @@ public class OverlayService extends Service {
         fp.alpha=.65f;fp.x=x;fp.y=y;
         wm.addView(frame,fp);
         controls=new LinearLayout(this);
-        controls.setOrientation(LinearLayout.HORIZONTAL);
-        drag(button("✥","Przesuń ramkę / przytrzymaj, aby tłumaczyć"),false);
-        drag(button("↘","Zmień rozmiar ramki"),true);
-        button("⇄","Zmień stronę uchwytu").setOnClickListener(v->{hideBubble();left=!left;refresh();save();});
-        button("×","Zamknij ramkę").setOnClickListener(v->{save();stopSelf();});
+        controls.setOrientation(LinearLayout.VERTICAL);
+        android.graphics.drawable.GradientDrawable strip=new android.graphics.drawable.GradientDrawable();
+        strip.setColor(0xb3248d80);
+        strip.setCornerRadius(dp(5));
+        controls.setBackground(strip);
+        drag(button(SCALE,"Zmień rozmiar ramki"),true);
+        drag(button(MOVE,"Przesuń ramkę / przytrzymaj, aby tłumaczyć"),false);
+        button(SIDE,"Zmień stronę uchwytu").setOnClickListener(v->{
+            hideBubble();left=!left;refresh();controls.getChildAt(0).invalidate();save();
+        });
+        button(CLOSE,"Zamknij ramkę").setOnClickListener(v->{save();stopSelf();});
         android.util.DisplayMetrics m=new android.util.DisplayMetrics();
         wm.getDefaultDisplay().getMetrics(m);
-        gp=params(controlsWidth(),dp(36),0);
-        gp.x=controlsX(m.widthPixels);gp.y=y+h+dp(2);
+        gp=params(controlsWidth(),controlsHeight(),0);
+        gp.x=controlsX(m.widthPixels);gp.y=y+h+controlsGap();
         wm.addView(controls,gp);
     }
 

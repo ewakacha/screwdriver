@@ -10,7 +10,7 @@ public class MainActivity extends Activity {
  super.onCreate(b);
  LinearLayout l=new LinearLayout(this); l.setOrientation(1); l.setPadding(32,64,32,32);l.setBackgroundColor(0xffeff8f6);
  ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.screwdriver_icon);int size=(int)(88*getResources().getDisplayMetrics().density);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(size,size);lp.gravity=android.view.Gravity.CENTER_HORIZONTAL;l.addView(logo,lp);
- TextView t=new TextView(this); t.setText("Screwdriver 0.13\nSłownik EN–PL"); t.setTextSize(24);t.setGravity(android.view.Gravity.CENTER);t.setTextColor(0xff176e66);t.setPadding(0,20,0,32); l.addView(t);
+ TextView t=new TextView(this); t.setText("Screwdriver 0.14\nSłownik EN–PL"); t.setTextSize(24);t.setGravity(android.view.Gravity.CENTER);t.setTextColor(0xff176e66);t.setPadding(0,20,0,32); l.addView(t);
  Button p=new Button(this); p.setText("Zezwól na nakładkę"); addButton(l,p); p.setOnClickListener(v->startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName()))));
  Button s=new Button(this); s.setText("Pokaż ramkę"); addButton(l,s); s.setOnClickListener(v->{if(Settings.canDrawOverlays(this)){stopService(new Intent(this,OverlayService.class)); startActivityForResult(captureIntent(),42);}else Toast.makeText(this,"Najpierw nadaj zgodę",0).show();});
  Button e=new Button(this); e.setText("Schowaj ramkę"); addButton(l,e); e.setOnClickListener(v->stopService(new Intent(this,OverlayService.class)));
